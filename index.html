@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="d8a1d3f519">
+<meta name="shell-id" content="74dffbe65a">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -474,17 +474,47 @@ const sync=()=>{toTop.hidden=window.scrollY<400;};
 window.addEventListener('scroll',sync,{passive:true});sync();
 toTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 
+
+/* ---------- deep link #d=YYYY-MM-DD ---------- */
+function weekOfDay(day){
+  const e=index.weeks.find(w=>w.start<=day&&day<=w.end);
+  return e?e.id:null;
+}
+async function revealDay(day){
+  const wk=weekOfDay(day);
+  if(!wk) return false;
+  if(cur!==wk) await showWeek(wk,true);
+  await ensureRendered(wk);
+  const el=document.getElementById('day-'+day);
+  if(!el) return false;
+  el.classList.remove('hidden');
+  const dd=el.querySelector('.day-d'); if(dd) dd.open=true;
+  requestAnimationFrame(()=>el.scrollIntoView({block:'start'}));
+  return true;
+}
+window.addEventListener('hashchange',()=>{
+  const md=location.hash.match(/d=(\d{4}-\d{2}-\d{2})/);
+  if(md&&index) revealDay(md[1]);
+});
+
 /* ---------- start ---------- */
 (async function init(){
   try{
     const j=await getVersion(); V=j.v;
     if(j.shell&&SHELL&&j.shell!==SHELL){hardReload();return;}
     index=await getJSON('data/weeks.json',V);
+    const md=location.hash.match(/d=(\d{4}-\d{2}-\d{2})/);
     const m=location.hash.match(/w=(\d{4}-\d{2}-\d{2})/);
-    cur=(m&&index.weeks.some(w=>w.id===m[1]))?m[1]:index.weeks[0].id;
+    let deepDay=null;
+    if(md){
+      const wk=weekOfDay(md[1]);
+      if(wk){cur=wk;deepDay=md[1];}
+    }
+    if(!deepDay) cur=(m&&index.weeks.some(w=>w.id===m[1]))?m[1]:index.weeks[0].id;
     drawTabs();
     await showWeek(cur,true);
-    if(cur===index.weeks[0].id&&!m){const t=document.getElementById('day-'+today)||$$('.day:not(.day-missing)',weekbox).pop();if(t&&cur===$('.week:not(.hidden)').dataset.week){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>t.scrollIntoView({block:'start'}));}}
+    if(deepDay){ await revealDay(deepDay); }
+    else if(cur===index.weeks[0].id&&!m){const t=document.getElementById('day-'+today)||$$('.day:not(.day-missing)',weekbox).pop();if(t&&cur===$('.week:not(.hidden)').dataset.week){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>t.scrollIntoView({block:'start'}));}}
   }catch(e){
     $('#meta').textContent='Не удалось загрузить данные: '+e.message;
     setLoading(true,'Данные не загрузились. Страница работает только по ссылке (https), не как локальный файл. Нажмите «Обновить».');
