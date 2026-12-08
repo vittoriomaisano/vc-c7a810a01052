@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="70b7b76233">
+<meta name="shell-id" content="d8a1d3f519">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -148,6 +148,33 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
 .toast{bottom:max(16px,env(safe-area-inset-bottom))}
 @media(max-width:560px){.wrap{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
 
+/* week navigator + picker */
+.mast{position:relative}
+.wnav{display:flex;gap:6px;align-items:stretch;padding:12px 0 4px;max-width:26rem}
+.wbtn,.wlabel{background:var(--bg2);color:var(--ink2);border:1px solid var(--line);border-radius:4px;cursor:pointer;min-height:44px;font:600 15px/1.2 var(--mono)}
+.wbtn{flex:0 0 48px;font-size:20px}
+.wlabel{flex:1 1 auto;min-width:0;padding:6px 10px;white-space:nowrap}
+.wbtn:hover:not(:disabled),.wlabel:hover,.wlabel[aria-expanded=true]{border-color:var(--amber-line);background:#2a261c}
+.wbtn:disabled{opacity:.55;cursor:default;color:var(--dim)}
+.picker{position:absolute;z-index:60;left:0;right:auto;width:min(22rem,calc(100vw - 24px));margin-top:4px;background:#202020;border:1px solid var(--amber-line);border-top:2px solid #c9923a;border-radius:4px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.picker[hidden]{display:none!important}
+.pk-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.pk-h .wbtn{flex-basis:44px;min-height:40px}
+.pk-title{flex:1;text-align:center;font:700 14px var(--mono);color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
+.pk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.pk-wd{text-align:center;font:700 11px var(--mono);color:var(--dim);padding:4px 0}
+.pk-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;border:1px solid transparent;border-radius:4px;cursor:pointer;margin-top:2px}
+.pk-row:hover{border-color:var(--line)}
+.pk-row.sel{background:#2a261c;border-color:#c9923a}
+.pk-row.nodata{cursor:default;opacity:.45}
+.pk-day{position:relative;min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px var(--mono);color:var(--ink);border:2px solid transparent;border-radius:4px}
+.pk-day.out{color:var(--dim)}
+.pk-day.future{color:#5a5a5a}
+.pk-day i{display:block;width:6px;height:6px;border-radius:50%;background:#c9923a;margin-top:2px}
+.pk-day i.none{background:transparent}
+.pk-day.today{border-color:#e0a63a}
+@media(max-width:560px){.wnav{max-width:none}.picker{width:calc(100vw - 24px)}}
+
 </style></head>
 <body>
 <div class="ticker"><div class="ticker-inner"><b>VITO CAPITAL</b><span class="sep">|</span><span>ежедневный брифинг</span><span class="sep">|</span><span>время — МСК</span></div></div>
@@ -157,7 +184,12 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
   <div class="sub">Ежедневная выжимка: макро, крипта, ИИ, Россия</div>
   <div class="meta" id="meta">загрузка…</div>
   <div class="mast-tools"><button type="button" class="btn btn-refresh" data-reload>⟳ Обновить</button></div>
-  <nav class="weeks" id="weeks" aria-label="Неделя"></nav>
+  <nav class="wnav" id="wnav" aria-label="Неделя">
+    <button type="button" class="wbtn" id="wPrev" aria-label="Предыдущая неделя">←</button>
+    <button type="button" class="wlabel" id="wLabel" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker">…</button>
+    <button type="button" class="wbtn" id="wNext" aria-label="Следующая неделя">→</button>
+  </nav>
+  <div class="picker" id="picker" role="dialog" aria-label="Выбор недели" hidden></div>
 </header>
 <div class="toolbar">
   <div class="row"><button type="button" class="btn" id="btnFilters" aria-expanded="false" aria-controls="filters">Фильтры ▾</button><span class="stats" id="stats"></span></div>
@@ -343,16 +375,32 @@ function decorate(){
 function setLoading(on,txt){loading.classList.toggle('on',on);loading.style.display=on?'block':'none';if(txt)loading.textContent=txt;}
 
 /* ---------- weeks / tabs ---------- */
+function weekLabel(id){
+  const a=dateObj(id), b=dateObj(addDays(id,6));
+  const M=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const da=a.getUTCDate(), db=b.getUTCDate(), ma=a.getUTCMonth(), mb=b.getUTCMonth(), ya=a.getUTCFullYear(), yb=b.getUTCFullYear();
+  if(ya!==yb) return da+' '+M[ma]+' '+ya+' – '+db+' '+M[mb]+' '+yb;
+  if(ma!==mb) return da+' '+M[ma]+' – '+db+' '+M[mb]+' '+yb;
+  return String(da).padStart(2,'0')+'–'+String(db).padStart(2,'0')+' '+M[mb]+' '+yb;
+}
+function chronoWeeks(){return index.weeks.map(w=>w.id).sort();}
 function drawTabs(){
-  $('#weeks').innerHTML=index.weeks.map(w=>'<button type="button" class="wk'+(w.id===cur?' on':'')+'" data-week="'+w.id+'">'+esc(w.label)+'<small>'+w.days.length+' вып.'+(w.calendar?' · календарь':'')+'</small></button>').join('');
+  $('#wLabel').textContent=weekLabel(cur);
+  const ids=chronoWeeks(), i=ids.indexOf(cur);
+  $('#wPrev').disabled=i<=0;
+  $('#wNext').disabled=i<0||i>=ids.length-1;
   let n=0,miss=[];
   index.weeks.forEach(w=>{n+=w.days.length;missingFor(w).forEach(d=>{if(d!==today)miss.push(dm(d));});});
   $('#meta').textContent=n+' выпусков · '+index.weeks.length+' нед.'+(miss.length?' · ':'')+(miss.length?'нет выпусков: '+miss.join(', '):'');
 }
+function stepWeek(dir){
+  const ids=chronoWeeks(), i=ids.indexOf(cur), j=i+dir;
+  if(i<0||j<0||j>=ids.length) return;
+  showWeek(ids[j]);
+}
 async function showWeek(id,noHash){
   cur=id;
-  $$('.wk').forEach(t=>t.classList.toggle('on',t.dataset.week===id));
-  const on=$('.wk.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center'});
+  drawTabs();
   if(!noHash) history.replaceState(null,'','#w='+id);
   setLoading(true,'Загрузка недели…');
   try{
@@ -397,7 +445,9 @@ window.addEventListener('pageshow',e=>{if(e.persisted)checkVersion(false);});
 setInterval(()=>{if(document.visibilityState==='visible')checkVersion(false);},5*60*1000);
 
 /* ---------- UI wiring ---------- */
-$('#weeks').addEventListener('click',e=>{const t=e.target.closest('.wk');if(t)showWeek(t.dataset.week);});
+$('#wPrev').addEventListener('click',()=>stepWeek(-1));
+$('#wNext').addEventListener('click',()=>stepWeek(1));
+$('#wLabel').addEventListener('click',()=>{pickerOpen()?closePicker():openPicker();});
 $('#btnFilters').addEventListener('click',e=>{
   const f=$('#filters'),open=f.hasAttribute('hidden');
   if(open)f.removeAttribute('hidden');else f.setAttribute('hidden','');
@@ -440,6 +490,79 @@ toTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
     setLoading(true,'Данные не загрузились. Страница работает только по ссылке (https), не как локальный файл. Нажмите «Обновить».');
   }
 })();
+
+/* ---------- week picker (month calendar, driven by data/weeks.json) ---------- */
+const picker=$('#picker');
+const MONTHS_NOM=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+let pkY=0, pkM=0; // shown month
+const pickerOpen=()=>!picker.hasAttribute('hidden');
+const ymKey=(y,m)=>y*12+m;
+function dataDays(){const s=new Set();index.weeks.forEach(w=>w.days.forEach(d=>s.add(d)));return s;}
+function weekIds(){return new Set(index.weeks.map(w=>w.id));}
+function monthRange(){
+  const ids=chronoWeeks();
+  const first=dateObj(ids[0]), last=dateObj(addDays(ids[ids.length-1],6));
+  return [ymKey(first.getUTCFullYear(),first.getUTCMonth()), ymKey(last.getUTCFullYear(),last.getUTCMonth())];
+}
+function renderPicker(){
+  const have=dataDays(), wids=weekIds();
+  const [lo,hi]=monthRange(), k=ymKey(pkY,pkM);
+  const first=new Date(Date.UTC(pkY,pkM,1));
+  const start=addDays(first.toISOString().slice(0,10), -((first.getUTCDay()+6)%7));
+  let rows='';
+  for(let r=0;r<6;r++){
+    const mon=addDays(start,r*7);
+    // stop when the row starts after the month ends
+    const lastOfMonth=new Date(Date.UTC(pkY,pkM+1,0)).toISOString().slice(0,10);
+    if(mon>lastOfMonth) break;
+    const has=wids.has(mon);
+    let cells='';
+    for(let i=0;i<7;i++){
+      const d=addDays(mon,i), dd=dateObj(d);
+      const out=dd.getUTCMonth()!==pkM;
+      cells+='<div class="pk-day'+(out?' out':'')+(d===today?' today':'')+(d>today?' future':'')+'"><span>'+dd.getUTCDate()+'</span><i class="'+(have.has(d)?'':'none')+'"></i></div>';
+    }
+    rows+='<div class="pk-row'+(has?'':' nodata')+(mon===cur?' sel':'')+'" data-week="'+mon+'" role="button" aria-label="Неделя '+esc(weekLabel(mon))+'"'+(has?' tabindex="0"':' aria-disabled="true"')+'>'+cells+'</div>';
+  }
+  picker.innerHTML='<div class="pk-h"><button type="button" class="wbtn" data-mv="-1" aria-label="Предыдущий месяц"'+(k<=lo?' disabled':'')+'>‹</button>'+
+    '<div class="pk-title">'+MONTHS_NOM[pkM]+' '+pkY+'</div>'+
+    '<button type="button" class="wbtn" data-mv="1" aria-label="Следующий месяц"'+(k>=hi?' disabled':'')+'>›</button></div>'+
+    '<div class="pk-grid">'+WD.map(w=>'<div class="pk-wd">'+w+'</div>').join('')+'</div>'+rows;
+}
+function openPicker(){
+  // month of the selected week's ... use the week's Thursday? Use Monday's month, but if the week spans months prefer the month containing most days -> pick Monday month is fine; if selected week starts in previous month and most days in next, choose by Thursday
+  const t=dateObj(addDays(cur,3)); pkY=t.getUTCFullYear(); pkM=t.getUTCMonth();
+  renderPicker();
+  picker.removeAttribute('hidden');
+  $('#wLabel').setAttribute('aria-expanded','true');
+}
+function closePicker(){
+  picker.setAttribute('hidden','');
+  $('#wLabel').setAttribute('aria-expanded','false');
+}
+picker.addEventListener('click',e=>{
+  const mv=e.target.closest('[data-mv]');
+  if(mv){ if(mv.disabled) return; const d=+mv.dataset.mv; pkM+=d; if(pkM<0){pkM=11;pkY--;} if(pkM>11){pkM=0;pkY++;} renderPicker(); return; }
+  const row=e.target.closest('.pk-row');
+  if(row&&!row.classList.contains('nodata')){ closePicker(); showWeek(row.dataset.week); }
+});
+picker.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){const row=e.target.closest('.pk-row');if(row&&!row.classList.contains('nodata')){e.preventDefault();closePicker();showWeek(row.dataset.week);}}
+});
+document.addEventListener('click',e=>{
+  if(!pickerOpen()) return;
+  const path=e.composedPath?e.composedPath():[];
+  if(path.includes(picker)||path.includes($('#wLabel'))||e.target.closest('#picker')||e.target.closest('#wLabel')) return;
+  closePicker();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&pickerOpen()){closePicker();$('#wLabel').focus();return;}
+  if(pickerOpen()) return;
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.key==='ArrowLeft') stepWeek(-1);
+  else if(e.key==='ArrowRight') stepWeek(1);
+});
 })();
 
 </script>
