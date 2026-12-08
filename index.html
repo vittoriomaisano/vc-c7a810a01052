@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="8aaf787083">
+<meta name="shell-id" content="24eb379691">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -97,7 +97,8 @@ a{color:var(--link);text-underline-offset:2px}
 .day-d>summary .day-h:before{content:"▸";color:var(--dim)}.day-d[open]>summary .day-h:before{content:"▾"}
 .d-wd{background:#2a261c;border:1px solid var(--amber-line);padding:1px 6px}
 .d-note{margin-left:auto;font-weight:400;color:var(--dim);text-transform:none;letter-spacing:0}
-.peek{margin:6px 0 0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.peek{margin:8px 0 0;padding:8px 12px 8px;border-left:3px solid #c9923a;background:#26221a;color:#e6e6e6;font-size:16px;line-height:1.6;display:block;overflow:visible}
+.peek-l{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px}
 .day-d[open]>summary .peek{display:none}
 .day-body{border-top:1px solid var(--line2);padding:12px 12px 6px}
 .day-missing{border-style:dashed;padding:10px 12px;opacity:.6}
@@ -251,7 +252,7 @@ function renderDay(d,open){
       (i.k==='ahead'?'<span class="lbl">Впереди</span>':'')+'<span class="tx">'+i.h+'</span></li>').join('')+'</ul></details>').join('');
   const main=d.main?'<div class="main" data-sec="main" data-s="'+esc(d.main.t)+'"><div class="main-l">Главное</div><p>'+d.main.h+'</p></div>':'';
   return '<article class="day" id="day-'+d.date+'" data-day="'+d.date+'"><details class="day-d"'+(open?' open':'')+'><summary><div class="day-h">'+head+
-    '<span class="d-note">'+d.n+' пунктов</span></div><p class="peek">'+esc(d.main?d.main.p:'')+'</p></summary><div class="day-body">'+main+secs+'</div></details></article>';
+    '<span class="d-note">'+d.n+' пунктов</span></div>'+ (d.main?'<div class="peek main-peek"><div class="peek-l">Главное</div>'+d.main.h+'</div>':'') +'</summary><div class="day-body">'+main+secs+'</div></details></article>';
 }
 function renderMissing(date){
   return '<article class="day day-missing" id="day-'+date+'" data-day="'+date+'"><div class="day-h"><span class="d-wd">'+WD[wdIdx(date)]+'</span><span class="d-date">'+ruDate(date)+'</span><span class="d-note">'+(date===today?'ещё не вышел':'выпуск не найден')+'</span></div></article>';
