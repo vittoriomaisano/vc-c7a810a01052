@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="0999e1064a">
+<meta name="shell-id" content="f5aeb9c49f">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -210,7 +210,7 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
 .etf-row{padding-left:8px}
 }
 
-/* weekly top-30 assets (с 11.12.2026): collapsed block at the bottom of a Monday, styled like .sec */
+/* weekly top-30 assets (с 11.12.2026): collapsed block inside the Sunday «Итоги недели» card (or a day card for older days), styled like .sec */
 .assets{border-top:1px solid var(--line2);margin-top:6px}
 .as-wrap{overflow-x:auto;max-width:100%;margin:2px 0 8px}
 .as-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -236,11 +236,29 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
 .as-k{display:none}
 }
 
+/* Sunday «Итоги недели» card (с 11.12.2026): week-level card after Воскресенье, same family as .day */
+.recap{margin:0 0 26px;border:1px solid var(--amber-line);border-top:2px solid #c9923a;background:linear-gradient(180deg,#26221a 0,var(--row) 3.2rem)}
+.recap-d>summary{list-style:none;cursor:pointer;padding:10px 12px}
+.recap-d>summary::-webkit-details-marker{display:none}
+.recap-d>summary .day-h:before{content:"▸";color:var(--dim)}.recap-d[open]>summary .day-h:before{content:"▾"}
+.recap-d[open]>summary .peek{display:none}
+.recap .d-wd{background:#c9923a;color:#161616;border-color:#c9923a}
+.recap .d-date{color:var(--bright)}
+.recap .day-body{border-top:1px solid var(--amber-line)}
+.rc-list{list-style:none;margin:6px 0 8px;padding:0}
+.rc-list li{position:relative;padding:4px 0 4px 16px;font-size:16px;line-height:1.55;color:#e6e6e6}
+.rc-list li:before{content:"";position:absolute;left:2px;top:.85em;width:5px;height:5px;background:var(--ink2)}
+.recap .main{margin:0 0 12px}
+.recap .main p{font-size:16px}
+.rc-take{background:#2a261c;border-left-color:var(--bright);margin:12px 0 8px}
+.recap .assets{margin:0 0 12px;border-top:1px solid var(--line2)}
+@media(max-width:560px){.rc-list li{font-size:15.5px}}
+
 /* overflow guard (11.12.2026): no line in any brief may widen the page on mobile */
 body{overflow-wrap:break-word}
-.day,.sec,.sec-b,.it,.tx,.main,.peek,.ln-list,.etf-lines,.sub-list,.ln,.sl,.etf-row,.etf-grp,.etf-note,.etf-head{min-width:0}
+.day,.recap,.sec,.sec-b,.it,.tx,.main,.peek,.ln-list,.etf-lines,.sub-list,.ln,.sl,.etf-row,.etf-grp,.etf-note,.etf-head{min-width:0}
 .ln>*,.sl>*,.etf-row>*{min-width:0;white-space:normal;overflow-wrap:anywhere}
-.it,.tx,.main,.peek,.etf-grp,.etf-note,.etf-head,.sl,.ahead-lead{overflow-wrap:anywhere}
+.it,.tx,.main,.peek,.rc-list li,.etf-grp,.etf-note,.etf-head,.sl,.ahead-lead{overflow-wrap:anywhere}
 .ln-w{white-space:normal}
 
 </style></head>
@@ -363,7 +381,7 @@ function itemBody(i){
   else out+='<span class="tx">'+i.h+'</span>';
   return out+renderLines(i);
 }
-/* ---------- weekly top-30 assets (с 11.12.2026, Mondays) ---------- */
+/* ---------- weekly top-30 assets (с 11.12.2026; с воскресенья — внутри «Итогов недели») ---------- */
 const ASSET_RU={'Gold':'Золото','Silver':'Серебро','Platinum':'Платина','Palladium':'Палладий','Bitcoin':'Биткоин','Ethereum':'Эфириум'};
 const fmtNum=(v,dec)=>v.toLocaleString('ru-RU',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 function fmtCap(m){
@@ -401,6 +419,28 @@ function renderAssets(d){
     '<div class="as-wrap"><table class="as-t"><thead><tr><th class="as-r">#</th><th class="as-d"></th><th class="as-n">Актив</th><th class="as-m">Капитализация</th><th class="as-p">Цена</th><th class="as-w">Неделя</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="as-src">companiesmarketcap.com'+(note?' · '+note:'')+'</div></div></details>';
 }
+/* ---------- Sunday «Итоги недели» card (week-level, after Воскресенье) ---------- */
+const MS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function rangeShort(start){
+  const a=dateObj(start), b=dateObj(addDays(start,6)), da=a.getUTCDate(), db=b.getUTCDate(), ma=a.getUTCMonth(), mb=b.getUTCMonth();
+  return ma===mb?da+'–'+db+' '+MS[mb]:da+' '+MS[ma]+' – '+db+' '+MS[mb];
+}
+function renderRecap(w,open){
+  const r=w.recap; if(!r) return '';
+  const intro=r.intro||[];
+  const bl=intro.filter(i=>i.k==='bullet'), pl=intro.filter(i=>i.k!=='bullet');
+  let main='';
+  if(intro.length){
+    main='<div class="main rc-main"><div class="main-l">Главное за неделю</div>'+
+      pl.map(i=>'<p>'+i.h+'</p>').join('')+
+      (bl.length?'<ul class="rc-list">'+bl.map(i=>'<li>'+i.h+'</li>').join('')+'</ul>':'')+'</div>';
+  }
+  const take=r.take?'<div class="main rc-take"><div class="main-l">Вывод недели</div><p>'+r.take+'</p></div>':'';
+  const peek=r.take?'<div class="peek main-peek"><div class="peek-l">Вывод недели</div>'+r.take+'</div>':'';
+  const range=rangeShort(w.start);
+  return '<article class="recap" id="recap-'+w.id+'" data-day="'+r.date+'~" data-s="'+esc(r.t||'')+'"><details class="recap-d"'+(open?' open':'')+'><summary><div class="day-h"><span class="d-wd">НЕД</span><span class="d-date">Итоги недели</span>'+
+    '<span class="d-note">'+range+'</span></div>'+peek+'</summary><div class="day-body">'+main+renderAssets({assets:r.assets})+take+'</div></details></article>';
+}
 function renderDay(d,open){
   const head='<span class="d-wd">'+WD[wdIdx(d.date)]+'</span><span class="d-date">'+ruDate(d.date)+'</span>';
   const secs=d.sections.map(s=>
@@ -425,7 +465,10 @@ async function ensureRendered(id,force){
   const entry=index.weeks.find(w=>w.id===id); if(!entry) return null;
   const w=await loadWeek(id);
   const prevOpen=new Map();
-  if(sec) $$('.day-d',sec).forEach(d=>{const a=d.closest('.day');prevOpen.set(a.dataset.day,d.open);});
+  if(sec){
+    $$('.day-d',sec).forEach(d=>{const a=d.closest('.day');prevOpen.set(a.dataset.day,d.open);});
+    $$('.recap-d',sec).forEach(d=>prevOpen.set('recap',d.open));
+  }
   const openLatest=entry.id===index.weeks[0].id;
   // restore previous open state when re-rendering
   const html=renderWeekHtml(w,entry,openLatest,prevOpen);
@@ -445,11 +488,12 @@ function renderWeekHtml(w,entry,openLatest,prevOpen){
     const open=prevOpen.has(d.date)?prevOpen.get(d.date):(openLatest&&d.date===newest);
     return renderDay(d,open);
   }).concat(miss.map(renderMissing));
+  if(w.recap) parts.push(renderRecap(w,prevOpen.has('recap')?prevOpen.get('recap'):false));
   return '<div class="week-h">Неделя '+esc(entry.label)+'</div>'+renderCal(w)+'<div class="days">'+parts.join('')+'</div>';
 }
 function sortDays(root){
   $$('.days',root||document).forEach(c=>{
-    const ds=$$(':scope > .day',c).sort((a,b)=>sortNew?b.dataset.day.localeCompare(a.dataset.day):a.dataset.day.localeCompare(b.dataset.day));
+    const ds=$$(':scope > .day, :scope > .recap',c).sort((a,b)=>sortNew?b.dataset.day.localeCompare(a.dataset.day):a.dataset.day.localeCompare(b.dataset.day));
     ds.forEach(d=>c.appendChild(d));
   });
 }
@@ -472,6 +516,11 @@ function apply(){
       if(query&&!anyEv&&!scopeAll) cal.classList.add('hidden');
     }
     if(!vis) return;
+    $$('.recap',w).forEach(rc=>{
+      const ok=secs.size>=5&&(!query||(rc.dataset.s||'').includes(query));
+      rc.classList.toggle('hidden',!ok);
+      if(ok&&query){const d=$('.recap-d',rc);if(d)d.open=true;}
+    });
     $$('.day',w).forEach(day=>{
       if(day.classList.contains('day-missing')){day.classList.toggle('hidden',!!query||secs.size<5);return;}
       let mainHit=false;
@@ -585,7 +634,7 @@ $('#scopeTog').addEventListener('click',async e=>{const b=e.target.closest('butt
   $$('#scopeTog button').forEach(x=>x.classList.toggle('on',x===b));
   if(scopeAll){try{await loadAllWeeks();sortDays();}catch(err){setLoading(true,'Не удалось загрузить недели ('+err.message+')');}}
   apply();});
-$('#btnOpen').addEventListener('click',()=>$$('.day:not(.hidden) details').forEach(d=>d.open=true));
+$('#btnOpen').addEventListener('click',()=>$$('.day:not(.hidden) details, .recap:not(.hidden) details').forEach(d=>d.open=true));
 $('#btnClose').addEventListener('click',()=>$$('details').forEach(d=>d.open=false));
 $('#secs').addEventListener('change',apply);
 q.addEventListener('input',apply);
