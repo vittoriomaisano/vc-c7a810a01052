@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="fbb40fdbd7">
+<meta name="shell-id" content="bbcebed232">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -210,6 +210,32 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
 .etf-row{padding-left:8px}
 }
 
+/* weekly top-30 assets (с 11.12.2026): collapsed block at the bottom of a Monday, styled like .sec */
+.assets{border-top:1px solid var(--line2);margin-top:6px}
+.as-wrap{overflow-x:hidden;margin:2px 0 8px}
+.as-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.as-t th{font:600 11px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.as-t td{padding:3px 6px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;color:var(--ink)}
+.as-t th.as-r,.as-t td.as-r{text-align:right;color:var(--dim);font-family:var(--mono);font-size:12.5px;padding-left:2px;padding-right:2px;width:1.8rem}
+.as-t th.as-d,.as-t td.as-d{text-align:left;padding-left:5px;padding-right:4px;width:2.4rem}
+.as-c{margin-left:0}
+.as-t th.as-n,.as-t td.as-n{text-align:left;white-space:normal;width:100%}
+.as-name{color:var(--ink)}
+.as-k{font:11px var(--mono);color:var(--dim);letter-spacing:.03em}
+.as-c{font:600 10.5px var(--mono);margin-left:4px}
+.as-c.up,.as-w.up{color:#7fb37a}
+.as-c.down,.as-w.down{color:var(--danger)}
+.as-c.new{color:var(--bright)}
+.as-c.same{color:var(--dim)}
+.as-src{font:11px var(--mono);color:var(--dim);padding:5px 2px 0}
+@media(max-width:560px){
+.as-t{font-size:13px}
+.as-t th.as-p,.as-t td.as-p{display:none}
+.as-t td,.as-t th{padding:3px 4px}
+.as-t td.as-d{width:2.2rem;padding-left:4px}
+.as-k{display:none}
+}
+
 </style></head>
 <body>
 <div class="ticker"><div class="ticker-inner"><b>VITO CAPITAL</b><span class="sep">|</span><span>ежедневный брифинг</span><span class="sep">|</span><span>время — МСК</span></div></div>
@@ -330,6 +356,44 @@ function itemBody(i){
   else out+='<span class="tx">'+i.h+'</span>';
   return out+renderLines(i);
 }
+/* ---------- weekly top-30 assets (с 11.12.2026, Mondays) ---------- */
+const ASSET_RU={'Gold':'Золото','Silver':'Серебро','Platinum':'Платина','Palladium':'Палладий','Bitcoin':'Биткоин','Ethereum':'Эфириум'};
+const fmtNum=(v,dec)=>v.toLocaleString('ru-RU',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function fmtCap(m){
+  if(m==null||!isFinite(m)) return '—';
+  if(m>=1e12) return '$'+fmtNum(m/1e12,m/1e12>=10?2:3)+' трлн';
+  if(m>=1e9) return '$'+fmtNum(m/1e9,m/1e9>=100?0:1)+' млрд';
+  return '$'+fmtNum(m/1e6,0)+' млн';
+}
+function fmtPct(w){
+  if(w==null||!isFinite(w)) return '';
+  const s=fmtNum(Math.abs(w),1);
+  return (w>0?'+':w<0?'−':'')+s+'%';
+}
+function rankMark(c){
+  if(c==null) return '';
+  if(c==='new') return '<span class="as-c new">new</span>';
+  if(c>0) return '<span class="as-c up">↑'+c+'</span>';
+  if(c<0) return '<span class="as-c down">↓'+(-c)+'</span>';
+  return '<span class="as-c same">=</span>';
+}
+function renderAssets(d){
+  const a=d.assets; if(!a||!a.rows||!a.rows.length) return '';
+  const rows=a.rows.map(x=>{
+    const nm=ASSET_RU[x.n]||x.n;
+    const w=x.w;
+    const wc=w==null?'':(w>0?' up':w<0?' down':'');
+    return '<tr><td class="as-r">'+esc(x.r)+'</td><td class="as-d">'+rankMark(x.c)+'</td>'+
+      '<td class="as-n"><span class="as-name">'+esc(nm)+'</span>'+(x.k?' <span class="as-k">'+esc(x.k)+'</span>':'')+'</td>'+
+      '<td class="as-m">'+fmtCap(x.m)+'</td>'+
+      '<td class="as-p">'+esc(x.p)+'</td>'+
+      '<td class="as-w'+wc+'">'+fmtPct(w)+'</td></tr>';
+  }).join('');
+  const note=a.prev?'изменение с '+dm(a.prev):'';
+  return '<details class="sec assets" data-assets><summary><span class="sec-t">Топ-30 активов · неделя</span><span class="sec-n">'+a.rows.length+'</span></summary>'+
+    '<div class="as-wrap"><table class="as-t"><thead><tr><th class="as-r">#</th><th class="as-d"></th><th class="as-n">Актив</th><th class="as-m">Капитализация</th><th class="as-p">Цена</th><th class="as-w">Неделя</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="as-src">companiesmarketcap.com'+(note?' · '+note:'')+'</div></div></details>';
+}
 function renderDay(d,open){
   const head='<span class="d-wd">'+WD[wdIdx(d.date)]+'</span><span class="d-date">'+ruDate(d.date)+'</span>';
   const secs=d.sections.map(s=>
@@ -338,7 +402,7 @@ function renderDay(d,open){
       (i.k==='ahead'?'<span class="lbl">Впереди</span>':'')+itemBody(i)+'</li>').join('')+'</ul></details>').join('');
   const main=d.main?'<div class="main" data-sec="main" data-s="'+esc(d.main.t)+'"><div class="main-l">Главное</div><p>'+d.main.h+'</p></div>':'';
   return '<article class="day" id="day-'+d.date+'" data-day="'+d.date+'"><details class="day-d"'+(open?' open':'')+'><summary><div class="day-h">'+head+
-    '<span class="d-note">'+d.n+' пунктов</span></div>'+ (d.main?'<div class="peek main-peek"><div class="peek-l">Главное</div>'+d.main.h+'</div>':'') +'</summary><div class="day-body">'+main+secs+'</div></details></article>';
+    '<span class="d-note">'+d.n+' пунктов</span></div>'+ (d.main?'<div class="peek main-peek"><div class="peek-l">Главное</div>'+d.main.h+'</div>':'') +'</summary><div class="day-body">'+main+secs+renderAssets(d)+'</div></details></article>';
 }
 function renderMissing(date){
   return '<article class="day day-missing" id="day-'+date+'" data-day="'+date+'"><div class="day-h"><span class="d-wd">'+WD[wdIdx(date)]+'</span><span class="d-date">'+ruDate(date)+'</span><span class="d-note">'+(date===today?'ещё не вышел':'выпуск не найден')+'</span></div></article>';
@@ -406,7 +470,7 @@ function apply(){
       let mainHit=false;
       $$('.main',day).forEach(m=>{const ok=!query||m.dataset.s.includes(query);m.classList.toggle('hidden',!ok);if(ok)mainHit=true;});
       let secHit=0;
-      $$('.sec',day).forEach(s=>{
+      $$('.sec:not(.assets)',day).forEach(s=>{
         let n=0;
         $$('.it',s).forEach(i=>{const ok=!query||i.dataset.s.includes(query);i.classList.toggle('hidden',!ok);if(ok)n++;});
         const ok=secs.has(s.dataset.sec)&&n>0;
