@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="f5aeb9c49f">
+<meta name="shell-id" content="12554eea6a">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -228,6 +228,20 @@ footer{color:var(--dim);font-size:12px;padding:22px 0 8px;border-top:1px solid v
 .as-c.new{color:var(--bright)}
 .as-c.same{color:var(--dim)}
 .as-src{font:11px var(--mono);color:var(--dim);padding:5px 2px 0}
+.as-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 2px 4px;font:11px var(--mono);color:var(--dim);letter-spacing:.03em}
+.as-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.as-legend i{width:8px;height:8px;border-radius:2px;display:inline-block;background:#5a5a5a}
+.as-legend .lg-btc i{background:#f2c230}
+.as-legend .lg-metal i{background:#8fb3cc}
+/* color coding (с 13.12.2026, решение Vito): Bitcoin — жёлтый, металлы — холодный стальной, компании/фонды — нейтральные */
+.as-t tr.as-btc td{background:rgba(242,194,48,.13)}
+.as-t tr.as-btc td.as-r{box-shadow:inset 3px 0 0 #f2c230;color:#f2c230}
+.as-t tr.as-btc .as-name{color:#f6cc4a;font-weight:700}
+.as-t tr.as-btc .as-k{color:#c9a54a}
+.as-t tr.as-metal td{background:rgba(143,179,204,.10)}
+.as-t tr.as-metal td.as-r{box-shadow:inset 3px 0 0 #8fb3cc;color:#a9c4d8}
+.as-t tr.as-metal .as-name{color:#bcd3e4;font-weight:600}
+.as-t tr.as-metal .as-k{color:#8aa4b6}
 @media(max-width:560px){
 .as-t{font-size:13px}
 .as-t th.as-p,.as-t td.as-p{display:none}
@@ -382,7 +396,16 @@ function itemBody(i){
   return out+renderLines(i);
 }
 /* ---------- weekly top-30 assets (с 11.12.2026; с воскресенья — внутри «Итогов недели») ---------- */
-const ASSET_RU={'Gold':'Золото','Silver':'Серебро','Platinum':'Платина','Palladium':'Палладий','Bitcoin':'Биткоин','Ethereum':'Эфириум'};
+/* с 13.12.2026 названия активов — только на английском (Gold, Silver, Bitcoin …), решение Vito */
+const METAL_TICKERS=['GOLD','SILVER','PLATINUM','PALLADIUM','COPPER'];
+const METAL_NAMES=['gold','silver','platinum','palladium','copper'];
+function assetKind(x){
+  if(x.t==='btc'||x.t==='metal'||x.t==='other') return x.t;
+  const k=String(x.k||'').toUpperCase(), n=String(x.n||'').trim().toLowerCase();
+  if(k==='BTC'||n==='bitcoin') return 'btc';
+  if(METAL_TICKERS.indexOf(k)>=0||METAL_NAMES.indexOf(n)>=0) return 'metal';
+  return 'other';
+}
 const fmtNum=(v,dec)=>v.toLocaleString('ru-RU',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 function fmtCap(m){
   if(m==null||!isFinite(m)) return '—';
@@ -405,10 +428,11 @@ function rankMark(c){
 function renderAssets(d){
   const a=d.assets; if(!a||!a.rows||!a.rows.length) return '';
   const rows=a.rows.map(x=>{
-    const nm=ASSET_RU[x.n]||x.n;
+    const nm=x.n;
+    const kd=assetKind(x);
     const w=x.w;
     const wc=w==null?'':(w>0?' up':w<0?' down':'');
-    return '<tr><td class="as-r">'+esc(x.r)+'</td><td class="as-d">'+rankMark(x.c)+'</td>'+
+    return '<tr'+(kd==='btc'?' class="as-btc"':kd==='metal'?' class="as-metal"':'')+'><td class="as-r">'+esc(x.r)+'</td><td class="as-d">'+rankMark(x.c)+'</td>'+
       '<td class="as-n"><span class="as-name">'+esc(nm)+'</span>'+(x.k?' <span class="as-k">'+esc(x.k)+'</span>':'')+'</td>'+
       '<td class="as-m">'+fmtCap(x.m)+'</td>'+
       '<td class="as-p">'+esc(x.p)+'</td>'+
@@ -416,7 +440,7 @@ function renderAssets(d){
   }).join('');
   const note=a.prev?'изменение с '+dm(a.prev):'';
   return '<details class="sec assets" data-assets><summary><span class="sec-t">Топ-30 активов · неделя</span><span class="sec-n">'+a.rows.length+'</span></summary>'+
-    '<div class="as-wrap"><table class="as-t"><thead><tr><th class="as-r">#</th><th class="as-d"></th><th class="as-n">Актив</th><th class="as-m">Капитализация</th><th class="as-p">Цена</th><th class="as-w">Неделя</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="as-wrap"><div class="as-legend"><span class="lg-btc"><i></i>Bitcoin</span><span class="lg-metal"><i></i>Metals</span><span class="lg-other"><i></i>Companies &amp; funds</span></div><table class="as-t"><thead><tr><th class="as-r">#</th><th class="as-d"></th><th class="as-n">Актив</th><th class="as-m">Капитализация</th><th class="as-p">Цена</th><th class="as-w">Неделя</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="as-src">companiesmarketcap.com'+(note?' · '+note:'')+'</div></div></details>';
 }
 /* ---------- Sunday «Итоги недели» card (week-level, after Воскресенье) ---------- */
