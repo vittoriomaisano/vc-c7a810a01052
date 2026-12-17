@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="54b2b3d91b">
+<meta name="shell-id" content="79ca2dd744">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -74,7 +74,9 @@ a{color:var(--link);text-underline-offset:2px}
 .tl-day{display:flex;gap:12px;border-top:1px solid var(--line2);padding:8px 0}
 .tl-d{flex:0 0 3.4rem;font:12px/1.3 var(--mono);color:var(--muted)}.tl-wd{display:block;color:var(--ink2);font-weight:700}
 .tl-d a{color:var(--muted);text-decoration:none}
-.tl-day.today .tl-wd:after{content:" ●";color:#c9923a}.tl-day.past{opacity:.55}
+.tl-day.today .tl-wd:after{content:" ●";color:#c9923a}
+.tl-day.past .tl-d,.tl-day.past .ev-t,.tl-day.past .ev-title,.tl-day.past .ev-sub,.tl-day.past .pill{opacity:.55}
+.tl-day.past .ev.key{box-shadow:inset 3px 0 0 rgba(201,146,58,.45)}
 .tl-ev{list-style:none;margin:0;padding:0;flex:1;min-width:0}
 .ev{display:flex;gap:10px;align-items:flex-start;padding:5px 0 5px 9px}
 .ev+.ev{border-top:1px dashed var(--line2)}
@@ -287,6 +289,10 @@ body{overflow-wrap:break-word}
 .eod{min-width:0}.eod,.eod p,.eod-list li{overflow-wrap:anywhere}
 @media(max-width:560px){.eod{margin-top:12px;padding:9px 11px 5px}.eod-t{font-size:15px}.eod p{font-size:16px}.eod-list li{font-size:15.5px}}
 
+/* Краткие итоги прошедших событий в календаре (с 18.12.2026) */
+.ev-res{display:inline-block;margin-top:4px;padding:1px 7px;font:12px/1.45 var(--mono);color:#d7e3f0;background:#20242a;border:1px solid #3a4452;border-left:2px solid #8aa4c4;border-radius:2px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:560px){.ev-res{font-size:11.5px;padding:2px 6px}}
+
 </style></head>
 <body>
 <div class="ticker"><div class="ticker-inner"><b>VITO CAPITAL</b><span class="sep">|</span><span>ежедневный брифинг</span><span class="sep">|</span><span>время — МСК</span></div></div>
@@ -372,11 +378,12 @@ function renderCal(w){
   const rows=days.filter(d=>by[d]).map(d=>{
     const li=by[d].map(e=>{
       const clock=/^\d{1,2}:\d{2}$/.test(e.time||'');
-      const st=esc([e.title,e.subtitle,e.tag].join(' ').toLowerCase());
+      const st=esc([e.title,e.subtitle,e.result||'',e.tag].join(' ').toLowerCase());
       return '<li class="ev'+(e.key?' key':'')+'" data-ev="'+esc(e.id)+'" data-s="'+st+'">'+
         '<span class="ev-t'+(clock?' clock':'')+'">'+esc(e.time||'—')+'</span>'+
         '<span class="ev-m"><span class="ev-title">'+esc(e.title)+(e.key?' <b class="badge-key">ключевое</b>':'')+'</span>'+
-        (e.subtitle?'<span class="ev-sub">'+esc(e.subtitle)+'</span>':'')+'</span>'+
+        (e.subtitle?'<span class="ev-sub">'+esc(e.subtitle)+'</span>':'')+
+        (e.result?'<span class="ev-res">'+esc(e.result)+'</span>':'')+'</span>'+
         '<span class="pill">'+esc(e.tag||'')+'</span>'+
         '</li>';
     }).join('');
