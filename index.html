@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="68dca7b6ff">
+<meta name="shell-id" content="9f72017191">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -301,6 +301,8 @@ a.src:hover{color:var(--link);text-decoration-color:var(--link)}
 .site-foot{margin-top:28px;padding:16px 0 4px;border-top:1px solid var(--line);text-align:center}
 .site-foot .meta{font:12px/1.5 var(--mono);color:var(--dim)}
 
+@media(max-width:560px){.day,[id^="day-"]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}}
+
 </style></head>
 <body>
 <div class="ticker"><div class="ticker-inner"><b>VITO CAPITAL</b><span class="sep">|</span><span>ежедневный брифинг</span><span class="sep">|</span><span>время — МСК</span></div></div>
@@ -339,6 +341,7 @@ a.src:hover{color:var(--link);text-decoration-color:var(--link)}
 </div>
 <div class="fab"><button type="button" class="fab-reload" data-reload aria-label="Обновить">⟳ Обновить</button><button type="button" class="to-top" id="toTop" hidden aria-label="Наверх">↑</button></div>
 <script>
+function goDay(el,smooth){if(window.matchMedia('(max-width:560px)').matches){const tk=document.querySelector('.ticker');let st=tk?parseFloat(getComputedStyle(tk).paddingTop)||0:0;const sa=(navigator.standalone||window.matchMedia('(display-mode: standalone)').matches);if(sa&&st===0)st=56;const top=el.getBoundingClientRect().top+window.scrollY-(st+12);window.scrollTo({top:Math.max(0,top),behavior:smooth?'smooth':'auto'});}else el.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'});}
 (function(){
 "use strict";
 const SHELL=(document.querySelector('meta[name=shell-id]')||{}).content||'';
@@ -699,7 +702,7 @@ document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-goto]');if(!a)return;e.preventDefault();
   const el=document.getElementById('day-'+a.dataset.goto);if(!el)return;
   const d=$('.day-d',el);if(d)d.open=true;
-  el.scrollIntoView({behavior:'smooth',block:'start'});
+  goDay(el,true);
 });
 const toTop=$('#toTop');
 const sync=()=>{toTop.hidden=window.scrollY<400;};
@@ -721,7 +724,7 @@ async function revealDay(day){
   if(!el) return false;
   el.classList.remove('hidden');
   const dd=el.querySelector('.day-d'); if(dd) dd.open=true;
-  requestAnimationFrame(()=>el.scrollIntoView({block:'start'}));
+  requestAnimationFrame(()=>goDay(el));
   return true;
 }
 window.addEventListener('hashchange',()=>{
@@ -746,7 +749,7 @@ window.addEventListener('hashchange',()=>{
     drawTabs();
     await showWeek(cur,true);
     if(deepDay){ await revealDay(deepDay); }
-    else if(cur===index.weeks[0].id&&!m){const t=document.getElementById('day-'+today)||$$('.day:not(.day-missing)',weekbox).pop();if(t&&cur===$('.week:not(.hidden)').dataset.week){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>t.scrollIntoView({block:'start'}));}}
+    else if(cur===index.weeks[0].id&&!m){const t=document.getElementById('day-'+today)||$$('.day:not(.day-missing)',weekbox).pop();if(t&&cur===$('.week:not(.hidden)').dataset.week){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>goDay(t));}}
   }catch(e){
     $('#meta').textContent='Не удалось загрузить данные: '+e.message;
     setLoading(true,'Данные не загрузились. Страница работает только по ссылке (https), не как локальный файл. Нажмите «Обновить».');
