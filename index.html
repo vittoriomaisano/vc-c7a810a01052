@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vito Capital">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="shell-id" content="9f72017191">
+<meta name="shell-id" content="05a2ec7ebd">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -636,7 +636,6 @@ function stepWeek(dir){
 async function showWeek(id,noHash){
   cur=id;
   drawTabs();
-  if(!noHash) history.replaceState(null,'','#w='+id);
   setLoading(true,'Загрузка недели…');
   try{
     await ensureRendered(id);
@@ -745,11 +744,11 @@ window.addEventListener('hashchange',()=>{
       const wk=weekOfDay(md[1]);
       if(wk){cur=wk;deepDay=md[1];}
     }
-    if(!deepDay) cur=(m&&index.weeks.some(w=>w.id===m[1]))?m[1]:index.weeks[0].id;
+    if(!deepDay){cur=index.weeks[0].id;if(m||location.hash)history.replaceState(null,'',location.pathname+location.search);}
     drawTabs();
     await showWeek(cur,true);
     if(deepDay){ await revealDay(deepDay); }
-    else if(cur===index.weeks[0].id&&!m){const t=document.getElementById('day-'+today)||$$('.day:not(.day-missing)',weekbox).pop();if(t&&cur===$('.week:not(.hidden)').dataset.week){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>goDay(t));}}
+    else{const wkEl=$('.week:not(.hidden)');const ds=$$('.day:not(.day-missing)',wkEl||weekbox);let t=ds.find(d=>d.dataset.day===today)||null;if(!t)for(const d of ds)if(!t||d.dataset.day>t.dataset.day)t=d;if(t){const dd=$('.day-d',t);if(dd)dd.open=true;requestAnimationFrame(()=>goDay(t));}}
   }catch(e){
     $('#meta').textContent='Не удалось загрузить данные: '+e.message;
     setLoading(true,'Данные не загрузились. Страница работает только по ссылке (https), не как локальный файл. Нажмите «Обновить».');
